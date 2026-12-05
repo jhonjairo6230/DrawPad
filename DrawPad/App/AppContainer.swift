@@ -18,7 +18,7 @@ final class AppContainer {
     /// con una base de datos vacía y en memoria.
     static let uiTestingArgument = "-uiTesting"
     /// Las pruebas de interfaz corren en un simulador de iPad: con este
-    /// argumento la app se comporta como en el iPhone.
+    /// argumento la app se adapta como en el iPhone (``DeviceProfile/phone``).
     static let phoneModeArgument = "-phoneMode"
     /// Con este argumento (y `-uiTesting`) la app arranca con un cuaderno de
     /// ejemplo, para probar la lectura sin poder crear cuadernos.
@@ -28,12 +28,14 @@ final class AppContainer {
 
     private let isUITesting = ProcessInfo.processInfo.arguments.contains(AppContainer.uiTestingArgument)
 
-    /// Qué se puede cambiar: todo en el iPad; en el iPhone, solo hojas
-    /// Markdown (ver docs/adr/0021).
-    private(set) lazy var editing: EditingCapabilities =
+    /// Qué se puede cambiar: todo, también en el iPhone (ver docs/adr/0026).
+    let editing = EditingCapabilities.full
+
+    /// Cómo se adapta la app: iPhone (o `-phoneMode` en las pruebas) o iPad.
+    private(set) lazy var device: DeviceProfile =
         UIDevice.current.userInterfaceIdiom == .phone
             || ProcessInfo.processInfo.arguments.contains(AppContainer.phoneModeArgument)
-        ? .phone : .full
+        ? .phone : .tablet
 
     private(set) lazy var galleryViewModel = GalleryViewModel(
         listNotebooks: ListNotebooksUseCase(notebooks: library),
@@ -76,6 +78,7 @@ final class AppContainer {
 
     /// Monta la pantalla para dibujar una portada: un lienzo nuevo y su ViewModel.
     func makeCoverDrawingModule(initialDrawing: CoverDrawing?, color: CoverColor) -> CoverDrawingModule {
+        // Tamaño fijo, en la proporción de la tapa: no se ajusta al ancho.
         let canvas = PencilKitCanvas()
         let viewModel = CoverDrawingViewModel(
             canvas: canvas,
@@ -100,7 +103,7 @@ final class AppContainer {
 
     /// Monta la pantalla de una hoja: un lienzo nuevo y su ViewModel.
     func makeCanvasModule(drawingID: UUID, shareName: String) -> CanvasModule {
-        let canvas = PencilKitCanvas(isReadOnly: !editing.canDraw)
+        let canvas = PencilKitCanvas(allowsDrawing: editing.canDraw, fitsWidth: device.fitsPagesToWidth)
         let viewModel = CanvasViewModel(
             drawingID: drawingID,
             shareName: shareName,
@@ -151,7 +154,7 @@ final class AppContainer {
             .execute(notebookID: notebook.id, markdown: "# Hola Markdown\n\nUn spec de ejemplo.")
     }
 
-    private lazy var canvasPreferences = CanvasPreferences()
+    private lazy var canvasPreferences = CanvasPreferences(isFingerDrawingEnabled: device.drawsWithFingerByDefault)
     private lazy var imageLibrary: ImageLibrary = PhotoLibraryImageExporter()
     private lazy var exportFileStore: ExportFileStore = TemporaryExportFileStore.live()
     private lazy var archiveCoder: NotebookArchiveCoder = JSONNotebookArchiveCoder()

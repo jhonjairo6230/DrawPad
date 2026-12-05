@@ -1,6 +1,6 @@
 # 0024. Crear y arreglar cuadernos en el iPhone
 
-- **Estado:** Aceptada
+- **Estado:** Reemplazada por [0026](0026-iphone-como-ipad.md)
 - **Fecha:** 2026-11-23
 - **Cambia:** el punto 4 de [ADR 0021](0021-markdown-en-iphone.md) (en el
   iPhone no se crean cuadernos).

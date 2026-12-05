@@ -34,13 +34,14 @@ Documentación en `docs/`; decisiones en `docs/adr/`.
   `PageElementsLayer`, bajo los trazos. Se guardan al momento por sus casos
   de uso, no con el autoguardado. Borrar una hoja o un cuaderno debe borrar
   sus elementos; borrar un elemento, sus conexiones.
-- Lo que se puede cambiar depende del dispositivo: `EditingCapabilities` en
-  el entorno (`\.editing`). En el iPad, todo (`.full`); en el iPhone
-  (`.phone`), cuadernos, hojas Markdown y diagramas, sin trazos. Toda
-  acción nueva que edite se esconde según su permiso (`canManageNotebooks`,
-  `canDraw`, `canEditDiagrams`, `canWriteMarkdown`); un área nueva es un
-  campo nuevo, no un `if` suelto. Las pruebas de ese modo usan `-phoneMode`
-  en el simulador de iPad (`PhoneUITests`).
+- iPad e iPhone pueden lo mismo (`EditingCapabilities.full` en el entorno,
+  `\.editing`); lo que cambia es la adaptación, `DeviceProfile` (`\.device`):
+  en el iPhone el dedo dibuja desde el principio, la hoja se ajusta al ancho
+  y la barra del lienzo es compacta (*Insertar* y *Más*). Una acción nueva
+  del lienzo debe caber también en la barra compacta. Los permisos por área
+  (`canManageNotebooks`, `canDraw`, `canEditDiagrams`, `canWriteMarkdown`)
+  siguen para esconder un área entera si hiciera falta. Las pruebas del
+  iPhone usan `-phoneMode` en el simulador de iPad (`PhoneUITests`).
 - Cada tipo lleva un comentario `///` que explica su papel (el porqué).
 - Interfaz, comentarios y documentación en español; identificadores en inglés.
 - Lógica nueva → pruebas en `DrawPadTests` con los dobles de `Doubles/`.

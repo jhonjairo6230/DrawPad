@@ -1,6 +1,6 @@
 # 0022. Diagramas en el iPhone, sin trazos
 
-- **Estado:** Aceptada
+- **Estado:** Reemplazada por [0026](0026-iphone-como-ipad.md)
 - **Fecha:** 2026-11-19
 - **Cambia:** el punto 2 de [ADR 0018](0018-iphone-solo-lectura.md) (solo
   lectura en el iPhone), para figuras, conexiones y diagramas Mermaid.

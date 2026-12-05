@@ -9,6 +9,10 @@ import Observation
 @MainActor
 @Observable
 final class CanvasPreferences {
-    /// `false`: solo dibuja el Apple Pencil.
-    var isFingerDrawingEnabled = false
+    /// `false`: solo dibuja el Apple Pencil. En el iPhone empieza en `true`.
+    var isFingerDrawingEnabled: Bool
+
+    init(isFingerDrawingEnabled: Bool = false) {
+        self.isFingerDrawingEnabled = isFingerDrawingEnabled
+    }
 }

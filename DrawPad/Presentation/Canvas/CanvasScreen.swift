@@ -6,9 +6,9 @@ import SwiftUI
 /// controles para cambiar de hoja.
 ///
 /// La vista no toma decisiones: traduce toques en llamadas al
-/// ``CanvasViewModel`` y pinta su estado. La barra muestra lo que permite el
-/// dispositivo (``EditingCapabilities``): en el iPhone, diagramas y
-/// "Compartir"; sin trazos ni papel.
+/// ``CanvasViewModel`` y pinta su estado. La barra muestra lo que permiten los
+/// permisos (``EditingCapabilities``) y, en el iPhone, junta sus acciones en
+/// "Insertar" y "Más" (``DeviceProfile``).
 struct CanvasScreen: View {
     @Bindable var viewModel: CanvasViewModel
     let canvas: PencilKitCanvas
@@ -16,6 +16,7 @@ struct CanvasScreen: View {
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.editing) private var editing
+    @Environment(\.device) private var device
     @State private var isConfirmingClear = false
 
     var body: some View {
@@ -163,8 +164,9 @@ struct CanvasScreen: View {
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            // Deshacer y rehacer son de los trazos (PencilKit).
-            if editing.canDraw {
+            // Deshacer y rehacer son de los trazos (PencilKit). En el iPhone
+            // van dentro de "Más" (y en la paleta de herramientas).
+            if editing.canDraw && !device.usesCompactToolbar {
                 Button { viewModel.undo() } label: {
                     Label("Deshacer", systemImage: "arrow.uturn.backward")
                 }
@@ -177,11 +179,15 @@ struct CanvasScreen: View {
             if editing.canEditDrawingPages {
                 insertMenu
             }
-            if editing.canDraw {
-                backgroundMenu
-                moreMenu
+            if device.usesCompactToolbar {
+                compactMoreMenu
+            } else {
+                if editing.canDraw {
+                    backgroundMenu
+                    moreMenu
+                }
+                shareMenu
             }
-            shareMenu
         }
     }
 
@@ -225,68 +231,104 @@ struct CanvasScreen: View {
     }
 
     private var backgroundMenu: some View {
-        Menu {
-            Picker("Fondo", selection: Binding(
-                get: { viewModel.background },
-                set: { viewModel.setBackground($0) }
-            )) {
-                ForEach(CanvasBackground.allCases, id: \.self) { background in
-                    Label(background.title, systemImage: background.symbolName)
-                        .tag(background)
-                }
-            }
-            Divider()
-            Toggle(isOn: Binding(
-                get: { viewModel.theme == .dark },
-                set: { viewModel.setTheme($0 ? .dark : .light) }
-            )) {
-                Label("Papel oscuro", systemImage: "moon")
-            }
-        } label: {
+        Menu { backgroundOptions } label: {
             Label("Fondo", systemImage: "square.grid.3x3")
         }
     }
 
     private var moreMenu: some View {
+        Menu { drawingOptions } label: {
+            Label("Más", systemImage: "ellipsis.circle")
+        }
+    }
+
+    /// iPhone: todo lo que no es "Insertar" en un solo menú, para que la
+    /// barra quepa junto al título (ver ``DeviceProfile``).
+    private var compactMoreMenu: some View {
         Menu {
-            Toggle(isOn: Binding(
-                get: { viewModel.isFingerDrawingEnabled },
-                set: { _ in viewModel.toggleFingerDrawing() }
-            )) {
-                Label("Dibujar con el dedo", systemImage: "hand.draw")
+            if editing.canDraw {
+                Button { viewModel.undo() } label: {
+                    Label("Deshacer", systemImage: "arrow.uturn.backward")
+                }
+                Button { viewModel.redo() } label: {
+                    Label("Rehacer", systemImage: "arrow.uturn.forward")
+                }
+                Divider()
+                Menu { backgroundOptions } label: {
+                    Label("Fondo", systemImage: "square.grid.3x3")
+                }
+                drawingOptions
+                Divider()
             }
-            Button { viewModel.smoothStrokes() } label: {
-                Label("Suavizar trazos", systemImage: "wand.and.stars")
+            Menu { shareOptions } label: {
+                Label("Compartir", systemImage: "square.and.arrow.up")
             }
-            Divider()
-            Button(role: .destructive) { isConfirmingClear = true } label: {
-                Label("Borrar todo", systemImage: "trash")
-            }
+            .disabled(viewModel.isExporting)
         } label: {
             Label("Más", systemImage: "ellipsis.circle")
         }
     }
 
-    /// Guardar en Fotos y compartir: siempre a mano, también en el iPhone.
+    @ViewBuilder
+    private var backgroundOptions: some View {
+        Picker("Fondo", selection: Binding(
+            get: { viewModel.background },
+            set: { viewModel.setBackground($0) }
+        )) {
+            ForEach(CanvasBackground.allCases, id: \.self) { background in
+                Label(background.title, systemImage: background.symbolName)
+                    .tag(background)
+            }
+        }
+        Divider()
+        Toggle(isOn: Binding(
+            get: { viewModel.theme == .dark },
+            set: { viewModel.setTheme($0 ? .dark : .light) }
+        )) {
+            Label("Papel oscuro", systemImage: "moon")
+        }
+    }
+
+    @ViewBuilder
+    private var drawingOptions: some View {
+        Toggle(isOn: Binding(
+            get: { viewModel.isFingerDrawingEnabled },
+            set: { _ in viewModel.toggleFingerDrawing() }
+        )) {
+            Label("Dibujar con el dedo", systemImage: "hand.draw")
+        }
+        Button { viewModel.smoothStrokes() } label: {
+            Label("Suavizar trazos", systemImage: "wand.and.stars")
+        }
+        Divider()
+        Button(role: .destructive) { isConfirmingClear = true } label: {
+            Label("Borrar todo", systemImage: "trash")
+        }
+    }
+
+    /// Guardar en Fotos y compartir.
     @ViewBuilder
     private var shareMenu: some View {
         if viewModel.isExporting {
             ProgressView()
         } else {
-            Menu {
-                Button { Task { await viewModel.export() } } label: {
-                    Label("Guardar en Fotos", systemImage: "square.and.arrow.down")
-                }
-                Divider()
-                Button { viewModel.share(as: .png) } label: {
-                    Label("Compartir como imagen", systemImage: "photo")
-                }
-                Button { viewModel.share(as: .pdf) } label: {
-                    Label("Compartir como PDF", systemImage: "doc.richtext")
-                }
-            } label: {
+            Menu { shareOptions } label: {
                 Label("Compartir", systemImage: "square.and.arrow.up")
             }
+        }
+    }
+
+    @ViewBuilder
+    private var shareOptions: some View {
+        Button { Task { await viewModel.export() } } label: {
+            Label("Guardar en Fotos", systemImage: "square.and.arrow.down")
+        }
+        Divider()
+        Button { viewModel.share(as: .png) } label: {
+            Label("Compartir como imagen", systemImage: "photo")
+        }
+        Button { viewModel.share(as: .pdf) } label: {
+            Label("Compartir como PDF", systemImage: "doc.richtext")
         }
     }
 }
