@@ -44,12 +44,18 @@ final class PhoneUITests: XCTestCase {
 
         XCTAssertTrue(app.buttons["Guardar"].waitForExistence(timeout: 5))
         app.buttons["Dibujo"].tap()
-        // En el iPhone el dedo dibuja desde el principio.
-        app.buttons["Dibujar portada"].tap()
-        XCTAssertTrue(app.buttons["Usar dibujo"].waitForExistence(timeout: 5))
-        screenPoint(0.45, 0.4).press(forDuration: 0.1, thenDragTo: screenPoint(0.5, 0.6))
-        app.buttons["Usar dibujo"].tap()
-        XCTAssertTrue(app.buttons["Guardar"].waitForExistence(timeout: 5))
+        // En el iPhone el dedo dibuja desde el principio (sin tocar "Dibujar
+        // con el dedo"). Si el primer trazo no llega al lienzo, la portada
+        // queda vacía y se dibuja otra vez, una sola vez.
+        var drawn = false
+        for _ in 0..<2 where !drawn {
+            app.buttons["Dibujar portada"].tap()
+            XCTAssertTrue(app.buttons["Usar dibujo"].waitForExistence(timeout: 5))
+            screenPoint(0.45, 0.4).press(forDuration: 0.1, thenDragTo: screenPoint(0.5, 0.6))
+            app.buttons["Usar dibujo"].tap()
+            drawn = app.buttons["Editar dibujo"].waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(drawn, "El trazo no llegó a la portada")
         app.buttons["Guardar"].tap()
         XCTAssertTrue(app.buttons["Cuaderno 1"].waitForExistence(timeout: 5))
     }
