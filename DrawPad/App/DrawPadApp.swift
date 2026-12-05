@@ -16,6 +16,7 @@ struct DrawPadApp: App {
                 makeCoverDrawing: container.makeCoverDrawingModule(initialDrawing:color:)
             )
             .environment(\.editing, container.editing)
+            .environment(\.device, container.device)
         }
     }
 }

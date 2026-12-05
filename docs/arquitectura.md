@@ -225,7 +225,8 @@ DrawPad/
 │       ├── SharedFile.swift        Archivo listo para la hoja de compartir
 │       ├── ActivityView.swift      Hoja de compartir de iOS
 │       ├── UTType+DrawPad.swift    Tipo de archivo .drawpad
-│       └── EditingCapability.swift Qué se puede cambiar (EditingCapabilities): todo en el iPad; cuadernos, Markdown y diagramas en el iPhone
+│       ├── EditingCapability.swift Qué se puede cambiar (EditingCapabilities), por áreas
+│       └── DeviceProfile.swift     Cómo se adapta al iPhone: dedo, ajuste al ancho, barra compacta
 └── Resources/
     ├── Assets.xcassets             Icono de la app
     ├── Mermaid/                    mermaid.min.js 11.17.2 (MIT) y su licencia
@@ -257,7 +258,7 @@ DrawPadTests/
 
 DrawPadUITests/
 ├── CanvasUITests.swift             Toca la app real en el simulador
-└── PhoneUITests.swift              Modo iPhone (Markdown y diagramas, sin trazos), con -phoneMode
+└── PhoneUITests.swift              Modo iPhone (todo con el dedo, barra compacta), con -phoneMode
 ```
 
 > **Sobre los nombres:** en la interfaz se habla de **cuadernos** y **hojas**.
@@ -1251,18 +1252,16 @@ la capa. Los elementos no son trazos: cada uno es una fila de la base de
 datos y se guarda al momento, no con el autoguardado
 (ver [ADR 0013](adr/0013-textos-e-imagenes.md)).
 
-**En el iPhone, Markdown y diagramas pero no trazos, decidido una vez.**
-`AppContainer` calcula `EditingCapabilities` (`.phone` en el iPhone, o con
-`-phoneMode` en las pruebas; `.full` en el iPad) y lo reparte con el entorno
-de SwiftUI (`\.editing`). Cada pantalla esconde lo que no aplica según su
-permiso: cuadernos (`canManageNotebooks`), trazos (`canDraw`), figuras,
-conexiones y Mermaid (`canEditDiagrams`) o Markdown (`canWriteMarkdown`). En
-el iPhone, la barra del lienzo se queda con *Insertar* y *Compartir*. El lienzo se crea en modo
-lectura: sin paleta, sin gesto de dibujo y con la hoja ajustada al ancho
-(`CanvasGeometry.fitWidthZoom`). Los ViewModel y los casos de uso no cambian
-(ver [ADR 0018](adr/0018-iphone-solo-lectura.md),
-[ADR 0021](adr/0021-markdown-en-iphone.md) y
-[ADR 0022](adr/0022-diagramas-en-iphone.md)).
+**El iPhone puede lo mismo que el iPad; solo cambia la adaptación.**
+`AppContainer` reparte por el entorno de SwiftUI los permisos
+(`EditingCapabilities.full`, `\.editing`) y el perfil del dispositivo
+(`DeviceProfile`, `\.device`: `.phone` en el iPhone o con `-phoneMode` en las
+pruebas). En el iPhone, "Dibujar con el dedo" empieza encendido
+(`CanvasPreferences`), el lienzo ajusta la hoja al ancho
+(`PencilKitCanvas(fitsWidth:)`, `CanvasGeometry.fitWidthZoom`) y la barra del
+lienzo junta sus acciones en *Insertar* y *Más*. Los ViewModel y los casos de
+uso no cambian (ver [ADR 0026](adr/0026-iphone-como-ipad.md), que reemplaza
+lo decidido en los ADR 0018, 0021, 0022 y 0024).
 
 **Exportar es un formato propio, versionado y separado del dominio.** El
 archivo `.drawpad` es un JSON con `format` y `version`, y tipos propios

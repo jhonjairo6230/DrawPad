@@ -27,12 +27,13 @@ final class PencilKitCanvas: NSObject, DrawingCanvas {
 
     var onDrawingChanged: (() -> Void)?
 
-    /// Sin trazos (iPhone): no se dibuja, no hay paleta y la hoja empieza
-    /// ajustada al ancho de la pantalla. Se puede desplazar y ampliar, y los
-    /// elementos (figuras, conexiones, Mermaid) se siguen moviendo en el modo
-    /// de mover.
-    private let isReadOnly: Bool
-    /// Sin trazos, mientras el usuario no amplíe a mano, el zoom se
+    /// `false`: no se dibujan trazos ni hay paleta; se desplaza, se amplía
+    /// y los elementos se mueven en el modo de mover.
+    private let allowsDrawing: Bool
+    /// iPhone: la hoja empieza ajustada al ancho de la pantalla (una hoja
+    /// hecha en el iPad es más ancha que el teléfono) y no se reduce más.
+    private let fitsWidth: Bool
+    /// Con `fitsWidth`, mientras el usuario no amplíe a mano, el zoom se
     /// mantiene ajustado al ancho (la hoja puede cambiar al cargarla o al girar).
     private var userHasZoomed = false
 
@@ -46,8 +47,9 @@ final class PencilKitCanvas: NSObject, DrawingCanvas {
         set { elementsLayer.onElementSelected = newValue }
     }
 
-    init(isReadOnly: Bool = false) {
-        self.isReadOnly = isReadOnly
+    init(allowsDrawing: Bool = true, fitsWidth: Bool = false) {
+        self.allowsDrawing = allowsDrawing
+        self.fitsWidth = fitsWidth
         super.init()
         canvasView.delegate = self
         canvasView.drawingPolicy = .pencilOnly
@@ -76,7 +78,7 @@ final class PencilKitCanvas: NSObject, DrawingCanvas {
             self?.updatePageSize()
         }
         setBackground(background, theme: theme)
-        if isReadOnly {
+        if !allowsDrawing {
             // Sin trazos nuevos; el desplazamiento y el zoom siguen funcionando.
             canvasView.drawingGestureRecognizer.isEnabled = false
         }
@@ -85,7 +87,7 @@ final class PencilKitCanvas: NSObject, DrawingCanvas {
     /// Muestra la paleta flotante de herramientas. Debe llamarse cuando el
     /// lienzo ya está en una ventana (por eso ``PencilCanvasView`` lo difiere).
     func showToolPicker() {
-        guard !isReadOnly else { return }
+        guard allowsDrawing else { return }
         toolPicker.addObserver(canvasView)
         toolPicker.setVisible(true, forFirstResponder: canvasView)
         canvasView.becomeFirstResponder()
@@ -149,7 +151,7 @@ final class PencilKitCanvas: NSObject, DrawingCanvas {
     }
 
     func setFingerDrawingEnabled(_ enabled: Bool) {
-        guard !isReadOnly else { return }
+        guard allowsDrawing else { return }
         canvasView.drawingPolicy = enabled ? .anyInput : .pencilOnly
     }
 
@@ -276,7 +278,7 @@ final class PencilKitCanvas: NSObject, DrawingCanvas {
                 elements: elements.map(\.frame)
             )
         )
-        if isReadOnly {
+        if fitsWidth {
             let fit = CanvasGeometry.fitWidthZoom(viewport: viewport, pageSize: pageSize)
             canvasView.minimumZoomScale = fit
             if !userHasZoomed, canvasView.zoomScale != fit {

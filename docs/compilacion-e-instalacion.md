@@ -171,27 +171,29 @@ Developer); se pasa a mano por iCloud Drive:
 
 ## 8. Instalar en el iPhone
 
-El mismo `.ipa` sirve para iPad y iPhone. En el iPhone no hay Apple Pencil,
-así que **no se dibujan trazos**, pero sí se crean cuadernos, se escribe y se
-hacen diagramas:
+El mismo `.ipa` sirve para iPad y iPhone, y en los dos **se puede lo mismo**.
+En el iPhone no hay Apple Pencil: **se dibuja con el dedo** ("Dibujar con el
+dedo" empieza encendido; dos dedos desplazan y amplían), la hoja empieza
+ajustada al ancho y la barra del lienzo junta sus acciones en *Insertar* y
+*Más*:
 
 | | iPad | iPhone |
 | - | :-: | :-: |
 | Leer cuadernos, pasar de hoja, ampliar, compartir | ✅ | ✅ |
 | Importar y exportar cuadernos (`.drawpad`) | ✅ | ✅ |
 | Crear, renombrar y cambiar la portada de cuadernos | ✅ | ✅ |
-| Portada con estilo "Dibujo" (dibujarla) | ✅ | — (se ve y se conserva) |
-| Dibujar (Pencil o dedo), deshacer, papel, suavizar, borrar todo | ✅ | — |
-| Cuadros de texto y pegar | ✅ | — |
+| Portada con estilo "Dibujo" (dibujarla) | ✅ | ✅ (con el dedo) |
+| Dibujar, deshacer, papel, suavizar, borrar todo | ✅ (Pencil o dedo) | ✅ (con el dedo) |
+| Cuadros de texto y pegar | ✅ | ✅ |
 | Figuras, conexiones y diagramas Mermaid | ✅ | ✅ |
 | Hojas Markdown: crear, editar, importar y exportar `.md` | ✅ | ✅ |
-| Añadir hojas de dibujo | ✅ | ✅ (para diagramas) |
-| Borrar hojas de dibujo | ✅ | — |
+| Añadir hojas de dibujo | ✅ | ✅ |
+| Borrar hojas de dibujo | ✅ | ✅ |
 | Borrar hojas Markdown | ✅ | ✅ |
 
 El porqué está en los ADR [0018](adr/0018-iphone-solo-lectura.md),
-[0021](adr/0021-markdown-en-iphone.md), [0022](adr/0022-diagramas-en-iphone.md)
-y [0024](adr/0024-cuadernos-en-iphone.md).
+[0021](adr/0021-markdown-en-iphone.md), [0022](adr/0022-diagramas-en-iphone.md),
+[0024](adr/0024-cuadernos-en-iphone.md) y [0026](adr/0026-iphone-como-ipad.md).
 
 1. Conecta el iPhone al PC, desbloquéalo y toca **Confiar**.
 2. En el iPhone: **Ajustes → Privacidad y seguridad → Modo de desarrollador**
