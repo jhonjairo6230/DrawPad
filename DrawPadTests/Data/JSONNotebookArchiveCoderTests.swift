@@ -50,6 +50,29 @@ final class JSONNotebookArchiveCoderTests: XCTestCase {
         XCTAssertEqual(coder.fileExtension, "drawpad")
     }
 
+    func testTheStrokesImageIsWrittenForWindowsButNotReadBack() throws {
+        var bundle = fullBundle()
+        let page = try XCTUnwrap(bundle.pages.first)
+        bundle.strokesSnapshots[page.id] = StrokesSnapshot(
+            image: Data("png".utf8), frame: CGRect(x: 10, y: 20.5, width: 300, height: 200)
+        )
+
+        let data = try coder.encode(bundle)
+
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(json["version"] as? Int, 2) // Campo opcional: no cambia la versión.
+        let pages = try XCTUnwrap(json["pages"] as? [[String: Any]])
+        let image = try XCTUnwrap(pages[0]["strokesImage"] as? [String: Any])
+        XCTAssertEqual(image["png"] as? String, Data("png".utf8).base64EncodedString())
+        XCTAssertEqual(image["y"] as? Double, 20.5)
+        XCTAssertEqual(image["width"] as? Double, 300)
+        XCTAssertNil(pages[1]["strokesImage"])
+        // Al leer, el iPad rehace la imagen desde los trazos: no la guarda.
+        let decoded = try coder.decode(data)
+        XCTAssertEqual(decoded.strokesSnapshots, [:])
+        XCTAssertEqual(decoded.pages, bundle.pages)
+    }
+
     func testTheFileSaysWhatItIsAndWhichVersion() throws {
         let json = try JSONSerialization.jsonObject(with: try coder.encode(fullBundle())) as? [String: Any]
 

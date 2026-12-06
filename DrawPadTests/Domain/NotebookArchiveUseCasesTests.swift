@@ -54,6 +54,33 @@ final class NotebookArchiveUseCasesTests: XCTestCase {
 
     // MARK: - Exportar
 
+    func testExportAddsAnImageOfTheStrokesOfEachDrawingPageForWindows() throws {
+        var bundle = sampleBundle()
+        let markdown = Drawing.sample(notebookID: bundle.notebook.id, createdAt: date(3), kind: .markdown, markdown: "# A")
+        let blank = Drawing.sample(notebookID: bundle.notebook.id, createdAt: date(4))
+        bundle = NotebookBundle(notebook: bundle.notebook, pages: bundle.pages + [markdown, blank], elements: bundle.elements)
+        try store(bundle)
+        let renderer = FakeStrokesRenderer()
+
+        _ = try ExportNotebookUseCase(
+            notebooks: library, drawings: library, elements: library, coder: coder, store: store, renderer: renderer
+        ).execute(id: bundle.notebook.id)
+
+        // Solo las hojas de dibujo con trazos; ni la Markdown ni la vacía.
+        let snapshots = try XCTUnwrap(coder.encoded.first).strokesSnapshots
+        XCTAssertEqual(Set(snapshots.keys), Set(bundle.pages.prefix(2).map(\.id)))
+        XCTAssertEqual(renderer.rendered.map(\.strokes), [Data("uno".utf8), Data("dos".utf8)])
+    }
+
+    func testWithoutARendererTheFileHasNoStrokeImages() throws {
+        let bundle = sampleBundle()
+        try store(bundle)
+
+        _ = try makeExport().execute(id: bundle.notebook.id)
+
+        XCTAssertEqual(coder.encoded.first?.strokesSnapshots, [:])
+    }
+
     func testExportWritesTheWholeNotebookInPageOrder() throws {
         let bundle = sampleBundle()
         try store(bundle)

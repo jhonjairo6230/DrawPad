@@ -12,6 +12,10 @@ struct NotebookBundle: Equatable {
     let pages: [Drawing]
     /// Elementos de todas las hojas.
     let elements: [PageElement]
+    /// Imagen de los trazos de cada hoja de dibujo que los tenga, por id de
+    /// hoja. Solo se escribe al exportar, para otras apps (Windows); al
+    /// importar va vacío porque el iPad rehace la imagen desde los trazos.
+    var strokesSnapshots: [UUID: StrokesSnapshot] = [:]
 
     /// Comprueba que el paquete se puede guardar sin romper las reglas: al
     /// menos una hoja, todas del cuaderno, y cada elemento en una de ellas.

@@ -125,7 +125,8 @@ DrawPad/
 │   │   ├── ImageLibrary.swift
 │   │   ├── ExportFileStore.swift
 │   │   ├── NotebookArchiveCoder.swift  Cuaderno ↔ archivo
-│   │   └── ImportedFileReader.swift    Leer un archivo elegido por el usuario
+│   │   ├── ImportedFileReader.swift    Leer un archivo elegido por el usuario
+│   │   └── StrokesRenderer.swift       Dibujar los trazos como imagen (para Windows)
 │   └── UseCases/                   Una acción de negocio por archivo
 │       ├── ListNotebooksUseCase.swift
 │       ├── CreateNotebookUseCase.swift
@@ -1276,6 +1277,10 @@ no cambia el formato sin querer, y una versión futura se reconoce y se
 rechaza con un mensaje claro. **Importar reemplaza** el cuaderno si ya está
 (mismo identificador), para que el ida y vuelta iPad → iPhone actualice la
 copia en vez de duplicarla (ver [ADR 0017](adr/0017-exportar-importar-cuadernos.md)).
+Al exportar, cada hoja de dibujo lleva también una **imagen de sus trazos**
+(`strokesImage`), para que DrawPad para Windows, que no conoce PencilKit,
+pueda verlos. La dibuja el puerto `StrokesRenderer`, implementado con
+PencilKit en `PencilKitCanvas.swift` (ver [ADR 0027](adr/0027-imagen-de-trazos-para-windows.md)).
 
 **Las figuras son elementos y las conexiones también.** Una figura es un
 `PageElement` con un `DiagramShape` (tipo, texto, giro); una conexión es un

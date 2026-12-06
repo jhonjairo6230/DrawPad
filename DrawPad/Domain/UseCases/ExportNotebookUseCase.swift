@@ -8,19 +8,23 @@ struct ExportNotebookUseCase {
     private let elements: PageElementRepository
     private let coder: NotebookArchiveCoder
     private let store: ExportFileStore
+    /// Opcional: sin él, el archivo no lleva la imagen de los trazos.
+    private let renderer: StrokesRenderer?
 
     init(
         notebooks: NotebookRepository,
         drawings: DrawingRepository,
         elements: PageElementRepository,
         coder: NotebookArchiveCoder,
-        store: ExportFileStore
+        store: ExportFileStore,
+        renderer: StrokesRenderer? = nil
     ) {
         self.notebooks = notebooks
         self.drawings = drawings
         self.elements = elements
         self.coder = coder
         self.store = store
+        self.renderer = renderer
     }
 
     /// - Returns: dónde quedó el archivo, listo para compartir ("Física.drawpad").
@@ -44,6 +48,13 @@ struct ExportNotebookUseCase {
             return page
         }
         let pageElements = try pages.flatMap { try elements.listElements(pageID: $0.id) }
-        return NotebookBundle(notebook: notebook, pages: pages, elements: pageElements)
+        var bundle = NotebookBundle(notebook: notebook, pages: pages, elements: pageElements)
+        // Para que DrawPad para Windows pueda ver lo dibujado con el Pencil.
+        if let renderer {
+            for page in pages where page.kind == .drawing && !page.strokesData.isEmpty {
+                bundle.strokesSnapshots[page.id] = renderer.snapshot(of: page.strokesData, theme: page.theme)
+            }
+        }
+        return bundle
     }
 }
