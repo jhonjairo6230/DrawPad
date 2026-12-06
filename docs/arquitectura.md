@@ -229,7 +229,7 @@ DrawPad/
 │       ├── EditingCapability.swift Qué se puede cambiar (EditingCapabilities), por áreas
 │       └── DeviceProfile.swift     Cómo se adapta al iPhone: dedo, ajuste al ancho, barra compacta
 └── Resources/
-    ├── Assets.xcassets             Icono de la app: un estante de cuadernos (el mismo que en Windows)
+    ├── Assets.xcassets             Icono de la app: una pila de cuadernos con lápiz (el mismo que en Windows)
     ├── Mermaid/                    mermaid.min.js 11.17.2 (MIT) y su licencia
     └── Markdown/                   marked.umd.js 18.2.1 (MIT) y su licencia
 
