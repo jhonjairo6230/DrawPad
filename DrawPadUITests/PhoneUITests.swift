@@ -72,13 +72,20 @@ final class PhoneUITests: XCTestCase {
         for action in ["Cuadro de texto", "Pegar", "Figura", "Diagrama Mermaid"] {
             XCTAssertTrue(app.buttons[action].waitForExistence(timeout: 5), "Falta en Insertar: \(action)")
         }
-        closeMenu()
+        // Se cierra eligiendo algo inofensivo: tocar fuera no es fiable con la
+        // paleta de PencilKit abierta abajo.
+        app.buttons["Mover y conectar"].tap()
+        let done = app.buttons["Listo"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
 
         app.buttons["Más"].tap()
         for action in ["Deshacer", "Rehacer", "Fondo", "Suavizar trazos", "Borrar todo", "Compartir"] {
             XCTAssertTrue(app.buttons[action].waitForExistence(timeout: 5), "Falta en Más: \(action)")
         }
-        closeMenu()
+        // Sin cambios en la hoja, "Deshacer" no hace nada y cierra el menú.
+        app.buttons["Deshacer"].tap()
+        assertSampleTextIsShown(after: "abrir los dos menús")
     }
 
     func testDrawingWithTheFingerAndUndoing() {
@@ -210,11 +217,6 @@ final class PhoneUITests: XCTestCase {
     }
 
     // MARK: - Utilidades
-
-    /// Cierra un menú abierto tocando fuera, sin elegir nada.
-    private func closeMenu() {
-        screenPoint(0.1, 0.95).tap()
-    }
 
     private func openSampleNotebook() {
         let card = app.buttons["Cuaderno 1"]
