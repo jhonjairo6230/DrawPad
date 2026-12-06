@@ -88,6 +88,9 @@ private struct NotebookDTO: Codable {
     let coverStyle: String
     let coverStrokes: Data?
     let coverImage: Data?
+    /// Estante del cuaderno. Opcional y nuevo: los archivos de antes no lo
+    /// tienen y las apps de antes lo ignoran (ver docs/adr/0028).
+    let shelf: String?
 
     init(_ notebook: Notebook) {
         id = notebook.id
@@ -97,6 +100,7 @@ private struct NotebookDTO: Codable {
         coverStyle = notebook.cover.style.rawValue
         coverStrokes = notebook.cover.drawing?.strokesData
         coverImage = notebook.cover.drawing?.imageData
+        shelf = notebook.shelf
     }
 
     var entity: Notebook {
@@ -113,7 +117,8 @@ private struct NotebookDTO: Codable {
                 color: CoverColor(rawValue: coverColor) ?? NotebookCover.standard.color,
                 style: CoverStyle(rawValue: coverStyle) ?? NotebookCover.standard.style,
                 drawing: drawing
-            )
+            ),
+            shelf: Bookcase.normalized(shelf)
         )
     }
 }

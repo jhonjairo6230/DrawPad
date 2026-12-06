@@ -52,7 +52,9 @@ final class AppContainer {
         importNotebook: ImportNotebookUseCase(
             notebooks: library, drawings: library, elements: library,
             coder: archiveCoder, reader: SecurityScopedFileReader()
-        )
+        ),
+        moveToShelf: MoveToShelfUseCase(notebooks: library),
+        renameShelf: RenameShelfUseCase(notebooks: library)
     )
 
     /// Monta un cuaderno abierto. Cada hoja que muestre la crea con

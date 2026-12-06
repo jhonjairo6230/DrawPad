@@ -37,6 +37,8 @@ enum DrawingError: Error, Equatable {
     case unsupportedArchiveVersion
     /// Se intentó exportar una hoja sin trazos.
     case emptyDrawing
+    /// El nombre del estante está vacío.
+    case invalidShelfName
 }
 
 extension DrawingError: LocalizedError {
@@ -74,6 +76,8 @@ extension DrawingError: LocalizedError {
             return "Este cuaderno se exportó con una versión más nueva de DrawPad. Actualiza la app para abrirlo."
         case .emptyDrawing:
             return "La hoja está vacía: dibuja algo antes de exportar o compartir."
+        case .invalidShelfName:
+            return "El estante necesita un nombre."
         }
     }
 }

@@ -9,4 +9,6 @@ struct NotebookSummary: Equatable, Identifiable {
     /// Última vez que se tocó el cuaderno: su creación o el último cambio en
     /// cualquiera de sus hojas.
     let lastActivityAt: Date
+    /// Estante del cuaderno, o `nil` si no está en ninguno.
+    var shelf: String? = nil
 }

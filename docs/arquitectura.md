@@ -104,7 +104,8 @@ DrawPad/
 │   └── AppContainer.swift          Crea y conecta las dependencias
 ├── Domain/
 │   ├── Entities/
-│   │   ├── Notebook.swift          Un cuaderno: título, fecha y tapa
+│   │   ├── Notebook.swift          Un cuaderno: título, fecha, tapa y estante
+│   │   ├── Bookcase.swift          Ordena los cuadernos en estantes (Shelf) para la galería
 │   │   ├── NotebookCover.swift     La tapa: color, estilo y dibujo (CoverDrawing)
 │   │   ├── NotebookSummary.swift   Lo justo para la galería: tapa, hojas, actividad
 │   │   ├── Drawing.swift           Una hoja: trazos, miniatura, papel, fechas
@@ -134,6 +135,8 @@ DrawPad/
 │       ├── RenameNotebookUseCase.swift
 │       ├── DeleteNotebookUseCase.swift
 │       ├── ChangeCoverUseCase.swift
+│       ├── MoveToShelfUseCase.swift         Poner un cuaderno en un estante, o sacarlo
+│       ├── RenameShelfUseCase.swift         Renombra el estante en todos sus cuadernos
 │       ├── ExportNotebookUseCase.swift
 │       ├── ImportNotebookUseCase.swift      Si ya existe, lo reemplaza
 │       ├── ListPagesUseCase.swift
@@ -175,9 +178,9 @@ DrawPad/
 │       └── SecurityScopedFileReader.swift  Lee archivos de Archivos / iCloud Drive
 ├── Presentation/
 │   ├── Gallery/
-│   │   ├── GalleryScreen.swift     Cuadrícula de cuadernos y navegación
-│   │   ├── GalleryViewModel.swift  Listar, crear, renombrar, eliminar cuadernos
-│   │   ├── NotebookCard.swift      Tarjeta: tapa, hojas y fecha
+│   │   ├── GalleryScreen.swift     Estantes de cuadernos, «Ver todos» y navegación
+│   │   ├── GalleryViewModel.swift  Listar, crear, renombrar, eliminar, mover a estante
+│   │   ├── ShelfViews.swift        Madera: fondo, repisa, plaquita y fila de tapas
 │   │   ├── NotebookCoverView.swift Dibuja la tapa a partir de color, estilo y título
 │   │   ├── CoverEditorSheet.swift  Elegir estilo, color y dibujo de la tapa
 │   │   ├── CoverDrawingScreen.swift    Dibujar la portada con el Pencil
@@ -239,7 +242,8 @@ DrawPadTests/
 │   ├── UseCasesTests.swift
 │   ├── NotebookArchiveUseCasesTests.swift
 │   ├── MarkdownPageUseCasesTests.swift
-│   └── PageElementUseCasesTests.swift
+│   ├── PageElementUseCasesTests.swift
+│   └── ShelfUseCasesTests.swift          Estantes: armar la galería, mover, renombrar
 ├── Data/
 │   ├── SwiftDataLibraryTests.swift             Base de datos real en memoria
 │   ├── JSONNotebookArchiveCoderTests.swift     Escribir y leer .drawpad
@@ -281,11 +285,12 @@ classDiagram
 
     class GalleryScreen {
         <<SwiftUI View>>
-        -openNotebook NotebookViewModel?
+        -path GalleryRoute[]
     }
     class GalleryViewModel {
         <<Observable>>
         +notebooks NotebookSummary[]
+        +shelves Shelf[]
         +alert AlertMessage?
         +load()
         +create() UUID?
@@ -294,6 +299,8 @@ classDiagram
         +export(id)
         +importNotebook(from: URL)
         +delete(id)
+        +move(id, toShelf)
+        +renameShelf(old, new)
     }
     class NotebookScreen {
         <<SwiftUI View>>
@@ -751,7 +758,7 @@ sequenceDiagram
 
     alt vuelve a la galería
         U->>V: toca "Cuadernos" (atrás)
-        V-->>G: openNotebook pasa a nil
+        V-->>G: el cuaderno sale de path
         G->>NVM: flushPendingSave()
         NVM->>VM: flushPendingSave() de la hoja abierta
         G->>GVM: load()
@@ -778,6 +785,11 @@ sequenceDiagram
         G->>GVM: delete(id)
         GVM->>R: deleteNotebook(id) borra el cuaderno y sus hojas
         GVM->>R: vuelve a listar
+    else lo pone en un estante
+        U->>G: mantiene pulsada la tapa, "Mover a estante"
+        G->>GVM: move(id, toShelf: nombre) (o nil para sacarlo)
+        GVM->>R: MoveToShelfUseCase, luego vuelve a listar
+        Note over G,GVM: Bookcase arma Recientes, los estantes<br/>y Sin estante (ver ADR 0028)
     end
 ```
 
@@ -1387,9 +1399,9 @@ nombres y los tonos de cada color viven en Presentation
 número de hojas, última actividad) y el cuaderno usa `DrawingSummary`: ni
 una ni otro cargan los trazos.
 
-**La navegación vive en `GalleryScreen`.** Guarda el `NotebookViewModel`
-abierto y SwiftUI navega mientras no sea `nil`. Se crea **una vez**, al tocar
-la tarjeta: crearlo dentro del cuerpo de una vista lo repetiría en cada
+**La navegación vive en `GalleryScreen`.** Guarda la pila `path`
+(`GalleryRoute`): «Ver todos» de un estante o un `NotebookViewModel` abierto.
+El cuaderno se crea **una vez**, al tocar la tapa: crearlo dentro del cuerpo de una vista lo repetiría en cada
 repintado. Dentro del cuaderno no hay navegación: `NotebookScreen` cambia la
 hoja que muestra.
 

@@ -6,4 +6,8 @@ struct Notebook: Equatable, Identifiable {
     var title: String
     let createdAt: Date
     var cover: NotebookCover = .standard
+    /// Nombre del estante donde está (ver ``Bookcase``); `nil` si no está en
+    /// ninguno. Viaja en el `.drawpad`, así que todos los dispositivos lo ven
+    /// en el mismo estante.
+    var shelf: String?
 }

@@ -12,6 +12,9 @@ desde Windows. No está pensada para publicarse en el App Store.
   de Apple (lápiz, rotulador, borrador, regla, colores, grosor).
 - **Cuadernos**: cada cuaderno agrupa sus hojas. Se crean, renombran y
   eliminan desde la galería.
+- **Estantes de madera**: los cuadernos se ordenan en estantes con nombre
+  (Universidad, Trabajo…), con «Recientes» arriba y «Ver todos» en cada uno.
+  El estante viaja en el `.drawpad`.
 - **Portada** de cada cuaderno: ocho colores y cuatro estilos, uno de ellos
   un **dibujo tuyo** hecho con el Pencil.
 - **Hojas a demanda**: dentro de un cuaderno se añaden hojas, se pasa de una

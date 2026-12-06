@@ -21,6 +21,9 @@ final class NotebookRecord {
     @Attribute(.externalStorage) var coverStrokesData: Data?
     /// Imagen PNG del dibujo de la tapa.
     @Attribute(.externalStorage) var coverImageData: Data?
+    /// Nombre del estante. Opcional: es nuevo y los cuadernos de antes no lo
+    /// tienen (ver docs/adr/0028).
+    var shelf: String?
 
     init(id: UUID, title: String, createdAt: Date, coverColorRaw: String?, coverStyleRaw: String?) {
         self.id = id

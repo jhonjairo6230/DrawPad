@@ -13,7 +13,8 @@ final class JSONNotebookArchiveCoderTests: XCTestCase {
             cover: NotebookCover(
                 color: .purple, style: .drawn,
                 drawing: CoverDrawing(strokesData: Data("tapa".utf8), imageData: Data("png".utf8))
-            )
+            ),
+            shelf: "Universidad"
         )
         let first = Drawing.sample(
             notebookID: notebook.id, strokes: "trazos", thumbnail: "mini",
@@ -141,5 +142,20 @@ final class JSONNotebookArchiveCoderTests: XCTestCase {
         XCTAssertEqual(decoded.notebook.cover.style, .drawn)
         XCTAssertEqual(decoded.pages[0].background, .blank)
         XCTAssertEqual(decoded.elements.count, fullBundle().elements.count - 1)
+    }
+
+    func testTheShelfTravelsInTheFileAndAFileWithoutItHasNone() throws {
+        var json = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: try coder.encode(fullBundle())) as? [String: Any]
+        )
+        var notebook = try XCTUnwrap(json["notebook"] as? [String: Any])
+        XCTAssertEqual(notebook["shelf"] as? String, "Universidad")
+
+        // Un archivo de antes de los estantes no tiene la clave.
+        notebook["shelf"] = nil
+        json["notebook"] = notebook
+        let decoded = try coder.decode(try JSONSerialization.data(withJSONObject: json))
+
+        XCTAssertNil(decoded.notebook.shelf)
     }
 }

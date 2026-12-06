@@ -33,6 +33,39 @@ final class NotebookUITests: DrawPadUITestCase {
         XCTAssertTrue(app.buttons["Cuaderno 2"].exists)
     }
 
+    // MARK: - Estantes
+
+    func testANotebookGoesToANewShelfThatCanBeOpenedAndRenamed() {
+        openNewNotebook()
+        goBackToGallery()
+        XCTAssertTrue(app.staticTexts["Recientes · 1"].waitForExistence(timeout: 5))
+
+        app.openContextMenu(on: app.buttons["Cuaderno 1"], showing: "Mover a estante").tap()
+        let newShelf = app.buttons["Nuevo estante…"]
+        XCTAssertTrue(newShelf.waitForExistence(timeout: 5))
+        newShelf.tap()
+        let name = app.alerts.textFields.firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.typeText("Universidad")
+        app.alerts.buttons["Crear"].tap()
+        XCTAssertTrue(app.staticTexts["Universidad · 1"].waitForExistence(timeout: 5))
+
+        // «Ver todos» muestra el estante completo, y se puede renombrar.
+        app.buttons["Ver todos: Universidad"].tap()
+        XCTAssertTrue(app.navigationBars["Universidad"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Cuaderno 1"].exists)
+        app.buttons["Renombrar estante"].tap()
+        let rename = app.alerts.textFields.firstMatch
+        XCTAssertTrue(rename.waitForExistence(timeout: 5))
+        rename.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "Trabajo")
+        app.alerts.buttons["Guardar"].tap()
+        XCTAssertTrue(app.navigationBars["Trabajo"].waitForExistence(timeout: 5))
+
+        app.navigationBars.buttons["Cuadernos"].tap()
+        XCTAssertTrue(app.staticTexts["Trabajo · 1"].waitForExistence(timeout: 5))
+        assertAppIsRunning()
+    }
+
     // MARK: - Portada
 
     func testChangingTheCoverIsRememberedByTheEditor() {

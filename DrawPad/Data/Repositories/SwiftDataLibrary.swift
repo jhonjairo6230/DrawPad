@@ -45,7 +45,8 @@ final class SwiftDataLibrary: NotebookRepository, DrawingRepository, PageElement
                         cover: Self.cover(of: notebook),
                         pageCount: pages.count,
                         lastActivityAt: pages.map(\.updatedAt).max().map { max($0, notebook.createdAt) }
-                            ?? notebook.createdAt
+                            ?? notebook.createdAt,
+                        shelf: notebook.shelf
                     )
                 }
                 .sorted { $0.lastActivityAt > $1.lastActivityAt }
@@ -55,7 +56,10 @@ final class SwiftDataLibrary: NotebookRepository, DrawingRepository, PageElement
     func findNotebook(id: UUID) throws -> Notebook? {
         try storage {
             try notebookRecord(id: id).map {
-                Notebook(id: $0.id, title: $0.title, createdAt: $0.createdAt, cover: Self.cover(of: $0))
+                Notebook(
+                    id: $0.id, title: $0.title, createdAt: $0.createdAt,
+                    cover: Self.cover(of: $0), shelf: $0.shelf
+                )
             }
         }
     }
@@ -68,6 +72,7 @@ final class SwiftDataLibrary: NotebookRepository, DrawingRepository, PageElement
                 existing.coverStyleRaw = notebook.cover.style.rawValue
                 existing.coverStrokesData = notebook.cover.drawing?.strokesData
                 existing.coverImageData = notebook.cover.drawing?.imageData
+                existing.shelf = notebook.shelf
             } else {
                 let record = NotebookRecord(
                     id: notebook.id,
@@ -78,6 +83,7 @@ final class SwiftDataLibrary: NotebookRepository, DrawingRepository, PageElement
                 )
                 record.coverStrokesData = notebook.cover.drawing?.strokesData
                 record.coverImageData = notebook.cover.drawing?.imageData
+                record.shelf = notebook.shelf
                 context.insert(record)
             }
             try context.save()
