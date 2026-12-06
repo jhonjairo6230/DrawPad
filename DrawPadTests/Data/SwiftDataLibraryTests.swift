@@ -31,7 +31,8 @@ final class SwiftDataLibraryTests: XCTestCase {
 
     func testSaveThenFindReturnsTheSameNotebook() throws {
         let notebook = Notebook.sample(
-            title: "Física", createdAt: date(5), cover: NotebookCover(color: .purple, style: .spine)
+            title: "Física", createdAt: date(5), cover: NotebookCover(color: .purple, style: .spine),
+            shelf: "Universidad"
         )
 
         try library.save(notebook)
@@ -45,9 +46,11 @@ final class SwiftDataLibraryTests: XCTestCase {
 
         notebook.title = "Nuevo"
         notebook.cover = NotebookCover(color: .orange, style: .plain)
+        notebook.shelf = "Trabajo"
         try library.save(notebook)
 
         XCTAssertEqual(try library.listNotebooks().map(\.title), ["Nuevo"])
+        XCTAssertEqual(try library.listNotebooks().map(\.shelf), ["Trabajo"])
         XCTAssertEqual(try library.findNotebook(id: notebook.id), notebook)
     }
 

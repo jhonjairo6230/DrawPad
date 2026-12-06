@@ -35,7 +35,8 @@ final class InMemoryLibrary: NotebookRepository, DrawingRepository, PageElementR
                     title: notebook.title,
                     cover: notebook.cover,
                     pageCount: pages.count,
-                    lastActivityAt: max(pages.map(\.updatedAt).max() ?? notebook.createdAt, notebook.createdAt)
+                    lastActivityAt: max(pages.map(\.updatedAt).max() ?? notebook.createdAt, notebook.createdAt),
+                    shelf: notebook.shelf
                 )
             }
             .sorted { $0.lastActivityAt > $1.lastActivityAt }
@@ -127,9 +128,10 @@ extension Notebook {
         id: UUID = UUID(),
         title: String = "Cuaderno",
         createdAt: Date = Date(timeIntervalSince1970: 0),
-        cover: NotebookCover = .standard
+        cover: NotebookCover = .standard,
+        shelf: String? = nil
     ) -> Notebook {
-        Notebook(id: id, title: title, createdAt: createdAt, cover: cover)
+        Notebook(id: id, title: title, createdAt: createdAt, cover: cover, shelf: shelf)
     }
 }
 

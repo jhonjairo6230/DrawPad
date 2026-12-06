@@ -24,7 +24,9 @@ final class GalleryViewModelTests: XCTestCase {
             ),
             importNotebook: ImportNotebookUseCase(
                 notebooks: library, drawings: library, elements: library, coder: coder, reader: reader
-            )
+            ),
+            moveToShelf: MoveToShelfUseCase(notebooks: library),
+            renameShelf: RenameShelfUseCase(notebooks: library)
         )
     }
 
@@ -168,5 +170,49 @@ final class GalleryViewModelTests: XCTestCase {
         viewModel.delete(id: removed.id)
 
         XCTAssertEqual(viewModel.notebooks.map(\.title), ["Se queda"])
+    }
+
+    // MARK: - Estantes
+
+    func testMovingANotebookCreatesItsShelf() {
+        let physics = Notebook.sample(title: "Física", createdAt: Date(timeIntervalSince1970: 2))
+        let ideas = Notebook.sample(title: "Ideas", createdAt: Date(timeIntervalSince1970: 1))
+        let viewModel = makeViewModel([physics, ideas])
+        viewModel.load()
+        XCTAssertEqual(viewModel.shelves.map(\.title), ["Recientes"])
+
+        viewModel.move(id: physics.id, toShelf: "Universidad")
+
+        XCTAssertEqual(viewModel.shelves.map(\.title), ["Recientes", "Universidad", "Sin estante"])
+        XCTAssertEqual(viewModel.shelfNames, ["Universidad"])
+        XCTAssertEqual(viewModel.shelf(.named("Universidad"))?.notebooks.map(\.title), ["Física"])
+    }
+
+    func testTakingTheLastNotebookOutOfAShelfMakesItDisappear() {
+        let physics = Notebook.sample(title: "Física", shelf: "Universidad")
+        let viewModel = makeViewModel([physics])
+        viewModel.load()
+
+        viewModel.move(id: physics.id, toShelf: nil)
+
+        XCTAssertNil(viewModel.shelf(.named("Universidad")))
+        XCTAssertEqual(viewModel.shelfNames, [])
+    }
+
+    func testRenamingAShelfReturnsTheNewName() {
+        let viewModel = makeViewModel([.sample(title: "Física", shelf: "Uni")])
+        viewModel.load()
+
+        XCTAssertEqual(viewModel.renameShelf("Uni", to: " Universidad "), "Universidad")
+        XCTAssertEqual(viewModel.shelfNames, ["Universidad"])
+    }
+
+    func testRenamingAShelfToABlankNameShowsAnAlert() {
+        let viewModel = makeViewModel([.sample(title: "Física", shelf: "Uni")])
+        viewModel.load()
+
+        XCTAssertNil(viewModel.renameShelf("Uni", to: " "))
+        XCTAssertEqual(viewModel.alert, AlertMessage(error: DrawingError.invalidShelfName))
+        XCTAssertEqual(viewModel.shelfNames, ["Uni"])
     }
 }
