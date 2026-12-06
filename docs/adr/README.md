@@ -33,6 +33,7 @@ entienda **por qué** el código es como es.
 | [0024](0024-cuadernos-en-iphone.md) | Crear y arreglar cuadernos en el iPhone | Reemplazada por 0026 |
 | [0025](0025-pruebas-mas-rapidas.md) | Pruebas más rápidas: sin ejecuciones repetidas | Aceptada |
 | [0026](0026-iphone-como-ipad.md) | El iPhone puede lo mismo que el iPad, con el dedo | Aceptada |
+| [0027](0027-imagen-de-trazos-para-windows.md) | El `.drawpad` lleva una imagen de los trazos de cada hoja | Aceptada |
 
 ## Cómo añadir un ADR
 

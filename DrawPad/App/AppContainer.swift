@@ -45,7 +45,9 @@ final class AppContainer {
         changeCover: ChangeCoverUseCase(notebooks: library),
         exportNotebook: ExportNotebookUseCase(
             notebooks: library, drawings: library, elements: library,
-            coder: archiveCoder, store: exportFileStore
+            coder: archiveCoder, store: exportFileStore,
+            // Imagen de los trazos en el .drawpad, para DrawPad para Windows.
+            renderer: PencilKitStrokesRenderer()
         ),
         importNotebook: ImportNotebookUseCase(
             notebooks: library, drawings: library, elements: library,

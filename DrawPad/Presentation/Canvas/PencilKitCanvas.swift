@@ -378,3 +378,26 @@ private final class CanvasContainerView: UIView {
         onLayout?()
     }
 }
+
+/// Dibuja los trazos de una hoja guardada como imagen PNG, para el archivo
+/// `.drawpad` (ver ``StrokesSnapshot`` y docs/adr/0027).
+///
+/// Vive aquí porque es el único sitio que conoce PencilKit. La imagen cubre
+/// solo el rectángulo de los trazos, con fondo transparente, y la tinta se
+/// pinta con el aspecto del papel (claro u oscuro), como se ve en la hoja.
+struct PencilKitStrokesRenderer: StrokesRenderer {
+    /// Doble resolución: nítida en una pantalla normal sin pesar demasiado.
+    private static let scale: CGFloat = 2
+
+    func snapshot(of strokesData: Data, theme: CanvasTheme) -> StrokesSnapshot? {
+        guard let drawing = try? PKDrawing(data: strokesData), !drawing.strokes.isEmpty else { return nil }
+        let frame = drawing.bounds
+        guard frame.width > 0, frame.height > 0 else { return nil }
+        var image: UIImage?
+        UITraitCollection(userInterfaceStyle: theme == .dark ? .dark : .light).performAsCurrent {
+            image = drawing.image(from: frame, scale: Self.scale)
+        }
+        guard let png = image?.pngData() else { return nil }
+        return StrokesSnapshot(image: png, frame: frame)
+    }
+}
