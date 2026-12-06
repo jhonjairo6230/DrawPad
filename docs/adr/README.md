@@ -24,13 +24,16 @@ entienda **por qué** el código es como es.
 | [0015](0015-portada-dibujada.md) | Portada dibujada a mano | Aceptada |
 | [0016](0016-figuras-de-diagrama.md) | Figuras de diagrama unidas con flechas | Aceptada |
 | [0017](0017-exportar-importar-cuadernos.md) | Exportar e importar cuadernos en archivos `.drawpad` | Aceptada |
-| [0018](0018-iphone-solo-lectura.md) | La app en el iPhone, en solo lectura | Aceptada; cambiada por 0021 y 0022 |
+| [0018](0018-iphone-solo-lectura.md) | La app en el iPhone, en solo lectura | Reemplazada por 0026 |
 | [0019](0019-hojas-mermaid.md) | Diagramas Mermaid con WebKit, sin conexión | Aceptada |
 | [0020](0020-hojas-markdown.md) | Hojas Markdown con marked y WebKit | Aceptada |
 | [0021](0021-markdown-en-iphone.md) | Escribir hojas Markdown en el iPhone | Aceptada; cambiada por 0024 |
-| [0022](0022-diagramas-en-iphone.md) | Diagramas en el iPhone, sin trazos | Aceptada |
+| [0022](0022-diagramas-en-iphone.md) | Diagramas en el iPhone, sin trazos | Reemplazada por 0026 |
 | [0023](0023-ipa-solo-al-fusionar.md) | El `.ipa` solo al fusionar en `develop` o `main` | Aceptada |
-| [0024](0024-cuadernos-en-iphone.md) | Crear y arreglar cuadernos en el iPhone | Aceptada |
+| [0024](0024-cuadernos-en-iphone.md) | Crear y arreglar cuadernos en el iPhone | Reemplazada por 0026 |
+| [0025](0025-pruebas-mas-rapidas.md) | Pruebas más rápidas: sin ejecuciones repetidas | Aceptada |
+| [0026](0026-iphone-como-ipad.md) | El iPhone puede lo mismo que el iPad, con el dedo | Aceptada |
+| [0027](0027-imagen-de-trazos-para-windows.md) | El `.drawpad` lleva una imagen de los trazos de cada hoja | Aceptada |
 
 ## Cómo añadir un ADR
 

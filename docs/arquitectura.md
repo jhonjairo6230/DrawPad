@@ -125,7 +125,8 @@ DrawPad/
 │   │   ├── ImageLibrary.swift
 │   │   ├── ExportFileStore.swift
 │   │   ├── NotebookArchiveCoder.swift  Cuaderno ↔ archivo
-│   │   └── ImportedFileReader.swift    Leer un archivo elegido por el usuario
+│   │   ├── ImportedFileReader.swift    Leer un archivo elegido por el usuario
+│   │   └── StrokesRenderer.swift       Dibujar los trazos como imagen (para Windows)
 │   └── UseCases/                   Una acción de negocio por archivo
 │       ├── ListNotebooksUseCase.swift
 │       ├── CreateNotebookUseCase.swift
@@ -225,9 +226,10 @@ DrawPad/
 │       ├── SharedFile.swift        Archivo listo para la hoja de compartir
 │       ├── ActivityView.swift      Hoja de compartir de iOS
 │       ├── UTType+DrawPad.swift    Tipo de archivo .drawpad
-│       └── EditingCapability.swift Qué se puede cambiar (EditingCapabilities): todo en el iPad; cuadernos, Markdown y diagramas en el iPhone
+│       ├── EditingCapability.swift Qué se puede cambiar (EditingCapabilities), por áreas
+│       └── DeviceProfile.swift     Cómo se adapta al iPhone: dedo, ajuste al ancho, barra compacta
 └── Resources/
-    ├── Assets.xcassets             Icono de la app
+    ├── Assets.xcassets             Icono de la app: una pila de cuadernos con lápiz (el mismo que en Windows)
     ├── Mermaid/                    mermaid.min.js 11.17.2 (MIT) y su licencia
     └── Markdown/                   marked.umd.js 18.2.1 (MIT) y su licencia
 
@@ -256,8 +258,14 @@ DrawPadTests/
     └── StrokeSmootherTests.swift
 
 DrawPadUITests/
-├── CanvasUITests.swift             Toca la app real en el simulador
-└── PhoneUITests.swift              Modo iPhone (Markdown y diagramas, sin trazos), con -phoneMode
+├── DrawPadUITestCase.swift         Base: arranca la app y utilidades comunes
+├── NotebookUITests.swift           Galería, portada y exportar
+├── PageUITests.swift               Hojas (dibujo y Markdown) y compartir
+├── CanvasUITests.swift             Lienzo: dedo, deshacer, papel, suavizar, zoom
+├── TextAndImageUITests.swift       Cuadros de texto e imágenes pegadas
+├── DiagramUITests.swift            Figuras, conexiones y Mermaid
+├── PhoneUITests.swift              Modo iPhone (todo con el dedo, barra compacta), con -phoneMode
+└── XCUIApplication+ContextMenu.swift  Pulsación larga con un reintento
 ```
 
 > **Sobre los nombres:** en la interfaz se habla de **cuadernos** y **hojas**.
@@ -1251,18 +1259,16 @@ la capa. Los elementos no son trazos: cada uno es una fila de la base de
 datos y se guarda al momento, no con el autoguardado
 (ver [ADR 0013](adr/0013-textos-e-imagenes.md)).
 
-**En el iPhone, Markdown y diagramas pero no trazos, decidido una vez.**
-`AppContainer` calcula `EditingCapabilities` (`.phone` en el iPhone, o con
-`-phoneMode` en las pruebas; `.full` en el iPad) y lo reparte con el entorno
-de SwiftUI (`\.editing`). Cada pantalla esconde lo que no aplica según su
-permiso: cuadernos (`canManageNotebooks`), trazos (`canDraw`), figuras,
-conexiones y Mermaid (`canEditDiagrams`) o Markdown (`canWriteMarkdown`). En
-el iPhone, la barra del lienzo se queda con *Insertar* y *Compartir*. El lienzo se crea en modo
-lectura: sin paleta, sin gesto de dibujo y con la hoja ajustada al ancho
-(`CanvasGeometry.fitWidthZoom`). Los ViewModel y los casos de uso no cambian
-(ver [ADR 0018](adr/0018-iphone-solo-lectura.md),
-[ADR 0021](adr/0021-markdown-en-iphone.md) y
-[ADR 0022](adr/0022-diagramas-en-iphone.md)).
+**El iPhone puede lo mismo que el iPad; solo cambia la adaptación.**
+`AppContainer` reparte por el entorno de SwiftUI los permisos
+(`EditingCapabilities.full`, `\.editing`) y el perfil del dispositivo
+(`DeviceProfile`, `\.device`: `.phone` en el iPhone o con `-phoneMode` en las
+pruebas). En el iPhone, "Dibujar con el dedo" empieza encendido
+(`CanvasPreferences`), el lienzo ajusta la hoja al ancho
+(`PencilKitCanvas(fitsWidth:)`, `CanvasGeometry.fitWidthZoom`) y la barra del
+lienzo junta sus acciones en *Insertar* y *Más*. Los ViewModel y los casos de
+uso no cambian (ver [ADR 0026](adr/0026-iphone-como-ipad.md), que reemplaza
+lo decidido en los ADR 0018, 0021, 0022 y 0024).
 
 **Exportar es un formato propio, versionado y separado del dominio.** El
 archivo `.drawpad` es un JSON con `format` y `version`, y tipos propios
@@ -1271,6 +1277,10 @@ no cambia el formato sin querer, y una versión futura se reconoce y se
 rechaza con un mensaje claro. **Importar reemplaza** el cuaderno si ya está
 (mismo identificador), para que el ida y vuelta iPad → iPhone actualice la
 copia en vez de duplicarla (ver [ADR 0017](adr/0017-exportar-importar-cuadernos.md)).
+Al exportar, cada hoja de dibujo lleva también una **imagen de sus trazos**
+(`strokesImage`), para que DrawPad para Windows, que no conoce PencilKit,
+pueda verlos. La dibuja el puerto `StrokesRenderer`, implementado con
+PencilKit en `PencilKitCanvas.swift` (ver [ADR 0027](adr/0027-imagen-de-trazos-para-windows.md)).
 
 **Las figuras son elementos y las conexiones también.** Una figura es un
 `PageElement` con un `DiagramShape` (tipo, texto, giro); una conexión es un
@@ -1413,7 +1423,7 @@ la interfaz va en el hilo principal). El temporizador de autoguardado es una
 | ViewModel de la galería | `Presentation/GalleryViewModelTests.swift` | Biblioteca en memoria. |
 | ViewModel del cuaderno | `Presentation/NotebookViewModelTests.swift` | Biblioteca en memoria y hojas abiertas falsas. |
 
-| Pantallas reales | `DrawPadUITests/CanvasUITests.swift` | Lanza la app en el simulador (con `-uiTesting`: base de datos vacía en memoria), crea cuadernos y hojas, navega y toca el lienzo con el "dedo". |
+| Pantallas reales | `DrawPadUITests/*UITests.swift` (una clase por tema) | Lanza la app en el simulador (con `-uiTesting`: base de datos vacía en memoria), crea cuadernos y hojas, navega y toca el lienzo con el "dedo". |
 
 `PencilKitCanvas`, `PhotoLibraryImageExporter` y las vistas no tienen pruebas
 unitarias: son adaptadores finos sobre frameworks de Apple. Las pruebas de

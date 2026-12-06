@@ -15,6 +15,11 @@ import Foundation
 /// - 1: cuadernos de dibujo.
 /// - 2: hojas Markdown (`kind` y `markdown` en cada hoja). Una app que solo
 ///   conoce la 1 las rechaza en vez de leerlas como hojas de dibujo vacías.
+///
+/// Sin cambiar de versión, cada hoja de dibujo puede llevar `strokesImage`:
+/// sus trazos como PNG y su sitio en la hoja, para apps que no conocen
+/// PencilKit (DrawPad para Windows, ver docs/adr/0027). Es opcional y las apps
+/// anteriores lo ignoran; esta app no lo lee.
 struct JSONNotebookArchiveCoder: NotebookArchiveCoder {
     static let formatIdentifier = "drawpad-notebook"
     static let currentVersion = 2
@@ -26,7 +31,7 @@ struct JSONNotebookArchiveCoder: NotebookArchiveCoder {
             format: Self.formatIdentifier,
             version: Self.currentVersion,
             notebook: NotebookDTO(bundle.notebook),
-            pages: bundle.pages.map(PageDTO.init),
+            pages: bundle.pages.map { PageDTO($0, snapshot: bundle.strokesSnapshots[$0.id]) },
             elements: bundle.elements.map(ElementDTO.init)
         )
         let encoder = JSONEncoder()
@@ -124,8 +129,10 @@ private struct PageDTO: Codable {
     /// Versión 2. En archivos de la versión 1 no está: hoja de dibujo.
     let kind: String?
     let markdown: String?
+    /// Opcional: los trazos ya dibujados, para Windows. No se lee al importar.
+    let strokesImage: StrokesImageDTO?
 
-    init(_ page: Drawing) {
+    init(_ page: Drawing, snapshot: StrokesSnapshot?) {
         id = page.id
         strokes = page.strokesData
         thumbnail = page.thumbnailData
@@ -135,6 +142,7 @@ private struct PageDTO: Codable {
         theme = page.theme.rawValue
         kind = page.kind.rawValue
         markdown = page.kind == .markdown ? page.markdown : nil
+        strokesImage = snapshot.map(StrokesImageDTO.init)
     }
 
     /// La hoja siempre pertenece al cuaderno del archivo.
@@ -151,6 +159,23 @@ private struct PageDTO: Codable {
             kind: kind.flatMap(PageKind.init(rawValue:)) ?? .drawing,
             markdown: markdown ?? ""
         )
+    }
+}
+
+/// Los trazos de una hoja como PNG y el rectángulo que ocupan en la hoja.
+private struct StrokesImageDTO: Codable {
+    let png: Data
+    let x: Double
+    let y: Double
+    let width: Double
+    let height: Double
+
+    init(_ snapshot: StrokesSnapshot) {
+        png = snapshot.image
+        x = snapshot.frame.origin.x
+        y = snapshot.frame.origin.y
+        width = snapshot.frame.width
+        height = snapshot.frame.height
     }
 }
 

@@ -20,12 +20,14 @@ flowchart LR
 ## 2. Qué hace el workflow
 
 Archivo: [`.github/workflows/build.yml`](../.github/workflows/build.yml).
-Se ejecuta en cada `push` a las ramas de Git Flow, en cada pull request y a
-mano (pestaña **Actions → Compilar IPA → Run workflow**).
+Se ejecuta en cada pull request, en cada `push` a `develop`, `main`,
+`release/`, `hotfix/` y `backport/`, y a mano (pestaña **Actions → Compilar
+IPA → Run workflow**). Las ramas `feature/` no corren por `push`: lo hace su
+pull request ([ADR 0025](adr/0025-pruebas-mas-rapidas.md)).
 
 Tiene **dos trabajos que corren a la vez**, cada uno en su propio Mac:
 
-- **Pruebas** (unos 25 minutos): unitarias y de interfaz en un simulador.
+- **Pruebas** (unos 30 minutos): unitarias y de interfaz en un simulador.
   Siempre.
 - **IPA** (unos 3 minutos): compila y publica el `.ipa`. **Solo al fusionar
   en `develop` o `main`**, o con Run workflow sobre cualquier rama. En las
@@ -57,7 +59,7 @@ sequenceDiagram
         else error de compilación
             M1-->>GH: IPA en rojo, no hay .ipa
         end
-    and trabajo Pruebas (unos 25 min)
+    and trabajo Pruebas (unos 30 min)
         GH->>M2: arranca
         M2->>M2: checkout y xcodegen generate
         M2->>Sim: arranca el simulador y espera a que esté listo
@@ -171,27 +173,29 @@ Developer); se pasa a mano por iCloud Drive:
 
 ## 8. Instalar en el iPhone
 
-El mismo `.ipa` sirve para iPad y iPhone. En el iPhone no hay Apple Pencil,
-así que **no se dibujan trazos**, pero sí se crean cuadernos, se escribe y se
-hacen diagramas:
+El mismo `.ipa` sirve para iPad y iPhone, y en los dos **se puede lo mismo**.
+En el iPhone no hay Apple Pencil: **se dibuja con el dedo** ("Dibujar con el
+dedo" empieza encendido; dos dedos desplazan y amplían), la hoja empieza
+ajustada al ancho y la barra del lienzo junta sus acciones en *Insertar* y
+*Más*:
 
 | | iPad | iPhone |
 | - | :-: | :-: |
 | Leer cuadernos, pasar de hoja, ampliar, compartir | ✅ | ✅ |
 | Importar y exportar cuadernos (`.drawpad`) | ✅ | ✅ |
 | Crear, renombrar y cambiar la portada de cuadernos | ✅ | ✅ |
-| Portada con estilo "Dibujo" (dibujarla) | ✅ | — (se ve y se conserva) |
-| Dibujar (Pencil o dedo), deshacer, papel, suavizar, borrar todo | ✅ | — |
-| Cuadros de texto y pegar | ✅ | — |
+| Portada con estilo "Dibujo" (dibujarla) | ✅ | ✅ (con el dedo) |
+| Dibujar, deshacer, papel, suavizar, borrar todo | ✅ (Pencil o dedo) | ✅ (con el dedo) |
+| Cuadros de texto y pegar | ✅ | ✅ |
 | Figuras, conexiones y diagramas Mermaid | ✅ | ✅ |
 | Hojas Markdown: crear, editar, importar y exportar `.md` | ✅ | ✅ |
-| Añadir hojas de dibujo | ✅ | ✅ (para diagramas) |
-| Borrar hojas de dibujo | ✅ | — |
+| Añadir hojas de dibujo | ✅ | ✅ |
+| Borrar hojas de dibujo | ✅ | ✅ |
 | Borrar hojas Markdown | ✅ | ✅ |
 
 El porqué está en los ADR [0018](adr/0018-iphone-solo-lectura.md),
-[0021](adr/0021-markdown-en-iphone.md), [0022](adr/0022-diagramas-en-iphone.md)
-y [0024](adr/0024-cuadernos-en-iphone.md).
+[0021](adr/0021-markdown-en-iphone.md), [0022](adr/0022-diagramas-en-iphone.md),
+[0024](adr/0024-cuadernos-en-iphone.md) y [0026](adr/0026-iphone-como-ipad.md).
 
 1. Conecta el iPhone al PC, desbloquéalo y toca **Confiar**.
 2. En el iPhone: **Ajustes → Privacidad y seguridad → Modo de desarrollador**

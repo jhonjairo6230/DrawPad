@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// Qué se puede cambiar en este dispositivo.
+/// Qué se puede cambiar, por áreas.
 ///
-/// En el iPad, todo. En el iPhone no hay Apple Pencil ni espacio para las
-/// herramientas de dibujo, pero sí teclado y dedo: se **escribe Markdown** y
-/// se hacen **diagramas** (figuras, conexiones y Mermaid), y se crean y
-/// arreglan cuadernos; los trazos solo se leen (ver docs/adr/0018, 0021, 0022
-/// y 0024). Lo decide ``AppContainer`` y lo reparte por el entorno de
-/// SwiftUI, para que cada pantalla esconda lo que no aplica.
+/// Hoy el iPad y el iPhone pueden lo mismo (``full``, ver docs/adr/0026): en
+/// el iPhone se dibuja con el dedo. Los permisos se mantienen para poder
+/// esconder un área entera con un solo cambio (por ejemplo, un modo de solo
+/// lectura). Cómo se adapta cada dispositivo (dedo, ancho de la hoja, barra)
+/// es ``DeviceProfile``. Lo reparte ``AppContainer`` por el entorno.
 struct EditingCapabilities: Equatable {
     /// Crear, renombrar y cambiar la portada de cuadernos (la portada
     /// dibujada, además, pide `canDraw`).
@@ -23,14 +22,9 @@ struct EditingCapabilities: Equatable {
     /// Crear, editar, importar y borrar hojas Markdown.
     var canWriteMarkdown: Bool
 
-    /// iPad: se puede todo.
+    /// Se puede todo (iPad e iPhone).
     static let full = EditingCapabilities(
         canManageNotebooks: true, canDraw: true, canEditDiagrams: true, canWriteMarkdown: true
-    )
-
-    /// iPhone: cuadernos, Markdown y diagramas; sin trazos.
-    static let phone = EditingCapabilities(
-        canManageNotebooks: true, canDraw: false, canEditDiagrams: true, canWriteMarkdown: true
     )
 
     /// ¿Se pueden añadir hojas de dibujo (para trazos o para diagramas)?

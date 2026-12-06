@@ -2,38 +2,33 @@ import XCTest
 @testable import DrawPad
 
 final class EditingCapabilitiesTests: XCTestCase {
-    func testOnTheIPadEverythingCanBeChanged() {
+    /// Todo menos dibujar: sirve para comprobar que cada área se esconde sola.
+    private let withoutDrawing = EditingCapabilities(
+        canManageNotebooks: true, canDraw: false, canEditDiagrams: true, canWriteMarkdown: true
+    )
+
+    func testFullCapabilitiesAllowEverything() {
         let editing = EditingCapabilities.full
 
         XCTAssertTrue(editing.canManageNotebooks)
+        XCTAssertTrue(editing.canDraw)
         XCTAssertTrue(editing.canEditDiagrams)
+        XCTAssertTrue(editing.canWriteMarkdown)
         XCTAssertTrue(editing.canAddPages)
         XCTAssertTrue(editing.canDeletePage(of: .drawing))
         XCTAssertTrue(editing.canDeletePage(of: .markdown))
+        XCTAssertEqual(editing.coverStyles(current: .plain), CoverStyle.allCases)
     }
 
-    func testOnTheIPhoneNotebooksMarkdownAndDiagramsCanBeChangedButNotStrokes() {
-        let editing = EditingCapabilities.phone
-
-        XCTAssertTrue(editing.canManageNotebooks)
-        XCTAssertFalse(editing.canDraw)
-        XCTAssertTrue(editing.canEditDiagrams)
-        XCTAssertTrue(editing.canWriteMarkdown)
-        XCTAssertTrue(editing.canAddDrawingPages)
-        XCTAssertTrue(editing.canEditDrawingPages)
-        XCTAssertTrue(editing.canAddPages)
-        XCTAssertFalse(editing.canDeletePage(of: .drawing))
-        XCTAssertTrue(editing.canDeletePage(of: .markdown))
+    func testWithoutDrawingStrokesAndTheDrawnCoverAreHidden() {
+        XCTAssertTrue(withoutDrawing.canAddDrawingPages)
+        XCTAssertFalse(withoutDrawing.canDeletePage(of: .drawing))
+        XCTAssertTrue(withoutDrawing.canDeletePage(of: .markdown))
+        XCTAssertEqual(withoutDrawing.coverStyles(current: .label), [.plain, .label, .spine])
     }
 
-    func testTheDrawnCoverIsOfferedOnlyWhereYouCanDraw() {
-        XCTAssertEqual(EditingCapabilities.full.coverStyles(current: .plain), CoverStyle.allCases)
-        XCTAssertFalse(EditingCapabilities.phone.coverStyles(current: .plain).contains(.drawn))
-        XCTAssertEqual(EditingCapabilities.phone.coverStyles(current: .label), [.plain, .label, .spine])
-    }
-
-    func testADrawnCoverMadeOnTheIPadIsKeptOnTheIPhone() {
-        XCTAssertTrue(EditingCapabilities.phone.coverStyles(current: .drawn).contains(.drawn))
+    func testADrawnCoverIsKeptEvenWhereItCannotBeRedrawn() {
+        XCTAssertTrue(withoutDrawing.coverStyles(current: .drawn).contains(.drawn))
     }
 
     func testWithNothingAllowedNoPageCanBeAdded() {

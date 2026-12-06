@@ -34,18 +34,20 @@ Documentación en `docs/`; decisiones en `docs/adr/`.
   `PageElementsLayer`, bajo los trazos. Se guardan al momento por sus casos
   de uso, no con el autoguardado. Borrar una hoja o un cuaderno debe borrar
   sus elementos; borrar un elemento, sus conexiones.
-- Lo que se puede cambiar depende del dispositivo: `EditingCapabilities` en
-  el entorno (`\.editing`). En el iPad, todo (`.full`); en el iPhone
-  (`.phone`), cuadernos, hojas Markdown y diagramas, sin trazos. Toda
-  acción nueva que edite se esconde según su permiso (`canManageNotebooks`,
-  `canDraw`, `canEditDiagrams`, `canWriteMarkdown`); un área nueva es un
-  campo nuevo, no un `if` suelto. Las pruebas de ese modo usan `-phoneMode`
-  en el simulador de iPad (`PhoneUITests`).
+- iPad e iPhone pueden lo mismo (`EditingCapabilities.full` en el entorno,
+  `\.editing`); lo que cambia es la adaptación, `DeviceProfile` (`\.device`):
+  en el iPhone el dedo dibuja desde el principio, la hoja se ajusta al ancho
+  y la barra del lienzo es compacta (*Insertar* y *Más*). Una acción nueva
+  del lienzo debe caber también en la barra compacta. Los permisos por área
+  (`canManageNotebooks`, `canDraw`, `canEditDiagrams`, `canWriteMarkdown`)
+  siguen para esconder un área entera si hiciera falta. Las pruebas del
+  iPhone usan `-phoneMode` en el simulador de iPad (`PhoneUITests`).
 - Cada tipo lleva un comentario `///` que explica su papel (el porqué).
 - Interfaz, comentarios y documentación en español; identificadores en inglés.
 - Lógica nueva → pruebas en `DrawPadTests` con los dobles de `Doubles/`.
 - Pantallas o flujos nuevos → prueba en `DrawPadUITests` (arrancan con
-  `-uiTesting`: base de datos vacía en memoria).
+  `-uiTesting`: base de datos vacía en memoria), en la clase de su tema
+  (heredan de `DrawPadUITestCase`).
 
 ## Proyecto de Xcode
 
@@ -56,10 +58,11 @@ Documentación en `docs/`; decisiones en `docs/adr/`.
 
 ## Comprobar un cambio
 
-Push a la rama y mirar el workflow **Compilar IPA**
-(`.github/workflows/build.yml`). Tiene dos trabajos en paralelo: **Pruebas**
-corre las unitarias y de interfaz en un simulador de iPad (unos 25 minutos)
-en cada push y pull request; **IPA** compila y publica
+Abrir el PR (o Run workflow sobre la rama) y mirar el workflow **Compilar
+IPA** (`.github/workflows/build.yml`); las ramas `feature/` no corren por
+push (ver `docs/adr/0025-pruebas-mas-rapidas.md`). Tiene dos trabajos en
+paralelo: **Pruebas** corre las unitarias y de interfaz en un simulador de
+iPad (unos 30 minutos); **IPA** compila y publica
 `DrawPad-unsigned.ipa` (unos 3) **solo al fusionar en `develop` o `main`**, o
 con Run workflow sobre una rama (ver `docs/adr/0023-ipa-solo-al-fusionar.md`).
 Si falla, el error está en el log del paso correspondiente.

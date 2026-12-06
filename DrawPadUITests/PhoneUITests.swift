@@ -1,7 +1,7 @@
 import XCTest
 
-/// Pruebas del modo iPhone: se escriben hojas Markdown y se hacen diagramas
-/// (figuras, conexiones, Mermaid); los trazos solo se leen.
+/// Pruebas del modo iPhone: se puede lo mismo que en el iPad, dibujando con
+/// el dedo, y la barra del lienzo junta sus acciones en "Insertar" y "Más".
 ///
 /// Corren en el simulador de iPad con `-phoneMode`, que hace que la app se
 /// comporte como en el iPhone, y con un cuaderno de ejemplo ("Cuaderno 1",
@@ -35,7 +35,7 @@ final class PhoneUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Cuaderno 2"].waitForExistence(timeout: 5))
     }
 
-    func testANotebookCanBeRenamedAndGetANewCoverButNotADrawnOne() {
+    func testANotebookCanBeRenamedAndGetADrawnCover() {
         app.openContextMenu(on: app.buttons["Cuaderno 1"], showing: "Exportar")
         XCTAssertTrue(app.buttons["Renombrar"].exists)
         let cover = app.buttons["Cambiar portada"]
@@ -43,34 +43,86 @@ final class PhoneUITests: XCTestCase {
         cover.tap()
 
         XCTAssertTrue(app.buttons["Guardar"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Etiqueta"].exists)
-        XCTAssertFalse(app.buttons["Dibujo"].exists)
-        app.buttons["Etiqueta"].tap()
+        app.buttons["Dibujo"].tap()
+        // En el iPhone el dedo dibuja desde el principio (sin tocar "Dibujar
+        // con el dedo"). Si el primer trazo no llega al lienzo, la portada
+        // queda vacía y se dibuja otra vez, una sola vez.
+        var drawn = false
+        for _ in 0..<2 where !drawn {
+            app.buttons["Dibujar portada"].tap()
+            XCTAssertTrue(app.buttons["Usar dibujo"].waitForExistence(timeout: 5))
+            screenPoint(0.45, 0.4).press(forDuration: 0.1, thenDragTo: screenPoint(0.5, 0.6))
+            app.buttons["Usar dibujo"].tap()
+            drawn = app.buttons["Editar dibujo"].waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(drawn, "El trazo no llegó a la portada")
         app.buttons["Guardar"].tap()
         XCTAssertTrue(app.buttons["Cuaderno 1"].waitForExistence(timeout: 5))
     }
 
-    func testDrawingPagesOfferDiagramsButNoStrokeTools() {
+    func testTheCanvasOffersEverythingInACompactToolbar() {
         openSampleNotebook()
-
         XCTAssertTrue(app.staticTexts["Hola desde el iPad"].waitForExistence(timeout: 5))
         assertTitle(contains: "Hoja 1 de 3")
-        for editing in ["Deshacer", "Rehacer", "Fondo", "Más", "Hojas"] {
-            XCTAssertFalse(app.buttons[editing].exists, "No debería estar: \(editing)")
-        }
-        XCTAssertTrue(app.buttons["Compartir"].exists)
-        app.buttons["Insertar"].tap()
-        XCTAssertTrue(app.buttons["Figura"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Diagrama Mermaid"].exists)
-        XCTAssertFalse(app.buttons["Cuadro de texto"].exists)
-        XCTAssertFalse(app.buttons["Pegar"].exists)
-        // Cierra el menú sin elegir nada.
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)).tap()
+        // Junto al título solo caben "Insertar" y "Más".
+        XCTAssertFalse(app.buttons["Fondo"].exists)
+        XCTAssertFalse(app.buttons["Compartir"].exists)
 
-        app.buttons["Hoja siguiente"].tap()
-        assertTitle(contains: "Hoja 2 de 3")
-        app.buttons["Hoja anterior"].tap()
-        assertTitle(contains: "Hoja 1 de 3")
+        app.buttons["Insertar"].tap()
+        for action in ["Cuadro de texto", "Pegar", "Figura", "Diagrama Mermaid"] {
+            XCTAssertTrue(app.buttons[action].waitForExistence(timeout: 5), "Falta en Insertar: \(action)")
+        }
+        // Se cierra eligiendo algo inofensivo: tocar fuera no es fiable con la
+        // paleta de PencilKit abierta abajo.
+        app.buttons["Mover y conectar"].tap()
+        let done = app.buttons["Listo"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        done.tap()
+
+        app.buttons["Más"].tap()
+        for action in ["Deshacer", "Rehacer", "Fondo", "Suavizar trazos", "Borrar todo", "Compartir"] {
+            XCTAssertTrue(app.buttons[action].waitForExistence(timeout: 5), "Falta en Más: \(action)")
+        }
+        // Sin cambios en la hoja, "Deshacer" no hace nada y cierra el menú.
+        app.buttons["Deshacer"].tap()
+        assertSampleTextIsShown(after: "abrir los dos menús")
+    }
+
+    func testDrawingWithTheFingerAndUndoing() {
+        openSampleNotebook()
+        XCTAssertTrue(app.staticTexts["Hola desde el iPad"].waitForExistence(timeout: 5))
+
+        // Un dedo dibuja (vertical: a la derecha sería "volver" en iOS 26).
+        screenPoint(0.45, 0.45).press(forDuration: 0.1, thenDragTo: screenPoint(0.5, 0.7))
+        app.buttons["Más"].tap()
+        let undo = app.buttons["Deshacer"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        undo.tap()
+
+        // Dos dedos amplían; la hoja y su texto siguen ahí.
+        app.windows.firstMatch.pinch(withScale: 2, velocity: 2)
+        app.windows.firstMatch.pinch(withScale: 0.5, velocity: -2)
+        assertSampleTextIsShown(after: "dibujar, deshacer y ampliar")
+        _ = app.wait(for: .notRunning, timeout: 2)
+        XCTAssertEqual(app.state, .runningForeground, "La app se cerró")
+    }
+
+    func testATextBoxCanBeWrittenAndTextPasted() {
+        openSampleNotebook()
+
+        app.buttons["Insertar"].tap()
+        let textBox = app.buttons["Cuadro de texto"]
+        XCTAssertTrue(textBox.waitForExistence(timeout: 5))
+        textBox.tap()
+        typeInEditor("Nota del iPhone")
+        XCTAssertTrue(app.staticTexts["Nota del iPhone"].waitForExistence(timeout: 5))
+        app.buttons["Listo"].tap()
+
+        app.buttons["Insertar"].tap()
+        let paste = app.buttons["Pegar"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        paste.tap()
+        XCTAssertTrue(app.staticTexts["Texto pegado"].waitForExistence(timeout: 5))
     }
 
     func testAMarkdownPageCanBeEdited() {
@@ -90,28 +142,22 @@ final class PhoneUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Escrito en el iPhone"].waitForExistence(timeout: 10))
     }
 
-    func testPagesCanBeAddedButOnlyMarkdownOnesDeleted() {
+    func testPagesOfBothKindsCanBeAddedAndDeleted() {
         openSampleNotebook()
 
         app.buttons["Nueva hoja"].tap()
-        XCTAssertTrue(app.buttons["Hoja Markdown"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Importar Markdown…"].exists)
-        XCTAssertTrue(app.buttons["Hoja de dibujo"].exists)
-        app.buttons["Hoja Markdown"].tap()
+        let drawingPage = app.buttons["Hoja de dibujo"]
+        XCTAssertTrue(drawingPage.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hoja Markdown"].exists)
+        drawingPage.tap()
         assertTitle(contains: "Hoja 4 de 4")
 
-        // Las hojas Markdown se borran; las de dibujo, no.
         app.buttons["Hojas"].tap()
         let delete = app.buttons["Eliminar esta hoja"]
         XCTAssertTrue(delete.waitForExistence(timeout: 5))
         delete.tap()
         app.buttons["Eliminar hoja"].firstMatch.tap()
         assertTitle(contains: "Hoja 3 de 3")
-
-        app.buttons["Hoja anterior"].tap()
-        app.buttons["Hoja anterior"].tap()
-        assertTitle(contains: "Hoja 1 de 3")
-        XCTAssertFalse(app.buttons["Hojas"].exists)
     }
 
     func testBuildingADiagramWithShapesAndAnArrow() {
@@ -161,27 +207,6 @@ final class PhoneUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, "La app se cerró")
     }
 
-    func testScrollingAndZoomingAPageDoesNotDrawOrCrash() {
-        openSampleNotebook()
-        let window = app.windows.firstMatch
-        assertSampleTextIsShown(after: "abrir la hoja")
-
-        // Desplazar es vertical: desde iOS 26, deslizar a la derecha en
-        // cualquier punto de la pantalla es "volver" (a la galería).
-        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
-        assertSampleTextIsShown(after: "desplazar")
-
-        window.pinch(withScale: 2, velocity: 2)
-        assertSampleTextIsShown(after: "ampliar")
-
-        window.pinch(withScale: 0.5, velocity: -2)
-        assertSampleTextIsShown(after: "reducir")
-
-        _ = app.wait(for: .notRunning, timeout: 2)
-        XCTAssertEqual(app.state, .runningForeground, "La app se cerró")
-    }
-
     /// El texto de ejemplo sigue en la hoja. Si no, deja en el log el árbol
     /// de elementos de la pantalla, para ver qué pasó.
     private func assertSampleTextIsShown(after step: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -197,7 +222,7 @@ final class PhoneUITests: XCTestCase {
         let card = app.buttons["Cuaderno 1"]
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         card.tap()
-        XCTAssertTrue(app.buttons["Compartir"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Hoja siguiente"].waitForExistence(timeout: 5))
     }
 
     private func insertShape(_ title: String) {
