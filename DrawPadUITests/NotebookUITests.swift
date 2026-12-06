@@ -40,8 +40,13 @@ final class NotebookUITests: DrawPadUITestCase {
         goBackToGallery()
         XCTAssertTrue(app.staticTexts["Recientes · 1"].waitForExistence(timeout: 5))
 
-        app.openContextMenu(on: app.buttons["Cuaderno 1"], showing: "Mover a estante").tap()
-        let newShelf = app.buttons["Nuevo estante…"]
+        // «Mover a estante» es un submenú: XCTest no lo ve como botón, así que
+        // se abre el menú esperando otra acción y se busca el submenú por nombre.
+        app.openContextMenu(on: app.buttons["Cuaderno 1"], showing: "Cambiar portada")
+        let move = app.descendants(matching: .any)["Mover a estante"].firstMatch
+        XCTAssertTrue(move.waitForExistence(timeout: 5))
+        move.tap()
+        let newShelf = app.descendants(matching: .any)["Nuevo estante…"].firstMatch
         XCTAssertTrue(newShelf.waitForExistence(timeout: 5))
         newShelf.tap()
         let name = app.alerts.textFields.firstMatch
@@ -53,7 +58,7 @@ final class NotebookUITests: DrawPadUITestCase {
         // «Ver todos» muestra el estante completo, y se puede renombrar.
         app.buttons["Ver todos: Universidad"].tap()
         XCTAssertTrue(app.navigationBars["Universidad"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Cuaderno 1"].exists)
+        XCTAssertTrue(app.buttons["Cuaderno 1"].firstMatch.exists)
         app.buttons["Renombrar estante"].tap()
         let rename = app.alerts.textFields.firstMatch
         XCTAssertTrue(rename.waitForExistence(timeout: 5))
